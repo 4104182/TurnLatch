@@ -12,9 +12,14 @@ Ask TurnLatch to remind you to call Rahul at 6 PM. While the reminder is pending
 
 Use Python 3.10 or newer with SQLite and the IANA time zone database. On systems missing time zone data, install it with `python3 -m pip install tzdata`. The rest of the application uses the Python standard library.
 
+```sh
+git clone https://github.com/Dewolf1/TurnLatch.git
+cd TurnLatch
+```
+
 ### Try it offline
 
-From the repository root, run the following in Bash or Zsh. No model download or credentials are needed.
+Run the following in Bash or Zsh. No model download or credentials are needed.
 
 ```sh
 TURNLATCH_MODE=demo TURNLATCH_DB=:memory: python3 turnlatch.py
@@ -113,7 +118,17 @@ The 14 offline tests cover simultaneous requests, a worker that ignores cancella
 | [turnlatch.py](turnlatch.py) | Terminal loop, turn ordering, memory, reminder scheduling and alerts |
 | [models.py](models.py) | Routing policy and streaming model client |
 | [test_turnlatch.py](test_turnlatch.py) | Concurrency, recovery and persistence checks |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Commit boundary, race conditions, retry and routing notes |
+| [TESTING.md](TESTING.md) | Offline reliability evaluation and unverified live checks |
 
 ## Scope
 
 TurnLatch supports one user and one process per database. Reminder times use the next occurrence of the supplied AM/PM time in India. Each normalized title has one active schedule. Keep the terminal open for on-time alerts. The parser recognizes a limited set of English phrases, and an alert already printed cannot be recalled.
+
+## Contributing
+
+Contributions are welcome. Pick an open issue labeled [`good first issue`](https://github.com/Dewolf1/TurnLatch/labels/good%20first%20issue), [`bug`](https://github.com/Dewolf1/TurnLatch/labels/bug), or [`enhancement`](https://github.com/Dewolf1/TurnLatch/labels/enhancement) to get started.
+
+1. Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing locking, cancellation, or reminder scheduling behavior.
+2. Keep changes focused and preserve offline testability.
+3. Add or update tests in [test_turnlatch.py](test_turnlatch.py) and run `python3 -m unittest -v` from the repository root (no API key or model download required).
