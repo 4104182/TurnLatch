@@ -75,17 +75,18 @@ class Assistant:
             self.rev += 1
             self.cancel = threading.Event()
             self.busy = False
-            if text in ("/new", "/stop"):
+            command = text.lower()
+            if command in ("/new", "/stop"):
                 self.focus = None
-                if text == "/new":
+                if command == "/new":
                     self.history.clear()
-                self.emit(
-                    "SYSTEM   " + ("New conversation" if text == "/new" else "Stopped")
-                )
+                    self.emit("SYSTEM   New conversation")
+                else:
+                    self.emit("SYSTEM   Stopped")
                 return
             self.history = self.history[-11:] + [dict(role="user", content=text)]
             clean = re.sub(r"^actually[, ]+", "", text.rstrip(".?!"), flags=re.I)
-            if clean == "/list":
+            if clean.lower() == "/list":
                 rows = self.db.execute(
                     "SELECT title,due FROM reminders ORDER BY due"
                 ).fetchall()
@@ -240,8 +241,8 @@ if __name__ == "__main__":
     threading.Thread(target=monitor, daemon=True).start()
     print("TurnLatch   /new   /stop   /list   /quit   ·   Send another line to interrupt")
     try:
-        while (line := input()) != "/quit":
-            if line.strip():
+        while (line := input().strip()).lower() != "/quit":
+            if line:
                 try:
                     app.submit(line)
                 except (ValueError, sqlite3.Error) as exc:

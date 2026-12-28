@@ -1,5 +1,6 @@
 import io
 import os
+import runpy
 import tempfile
 import threading
 import time
@@ -181,6 +182,32 @@ class Tests(unittest.TestCase):
         time.sleep(0.09)
         self.send("/list")
         self.assertIn("No reminders", self.log[-1])
+
+    @patch("models.route", side_effect=AssertionError("Command routed to model"))
+    def test_slash_commands_ignore_case_and_whitespace(self, _route):
+        self.send("  /LIST?! ")
+        self.assertEqual(self.log[-1], "TurnLatch   No reminders.")
+        self.send("\t/StOp  ")
+        self.assertEqual(self.log[-1], "SYSTEM   Stopped")
+        self.assertTrue(self.bot.history)
+        self.send(" /NEW\t")
+        self.assertEqual(self.log[-1], "SYSTEM   New conversation")
+        self.assertFalse(self.bot.history)
+
+    @patch.dict(os.environ, {"TURNLATCH_DB": ":memory:"})
+    def test_cli_quit_does_not_dispatch(self):
+        for line in ("/quit", "/quit ", " /quit", "/QUIT", "\t/QuIt  "):
+            with (
+                self.subTest(line=line),
+                patch("builtins.input", side_effect=[line, "/quit"]) as read,
+                patch("builtins.print"),
+                patch("threading.Thread.start"),
+                patch("models.route") as route,
+            ):
+                cli = runpy.run_module("turnlatch", run_name="__main__")
+                cli["app"].db.close()
+                route.assert_not_called()
+                read.assert_called_once_with()
 
     def test_edit_after_commit_and_cancel(self):
         self.send("Remind me to stretch at 5 PM")
