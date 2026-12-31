@@ -220,6 +220,22 @@ class Tests(unittest.TestCase):
         self.send("/list")
         self.assertIn("No reminders", self.log[-1])
 
+    def test_cancel_is_a_whole_word(self):
+        self.bot.generate = lambda *args: iter(["model answer"])
+        for text in ("Cancellation policy for flights", "Cancelled orders"):
+            self.send(text)
+            self.done()
+            self.assertEqual(self.log[-1], "TurnLatch   model answer")
+        for text in ("Cancel", "Cancel it"):
+            self.send(text)
+            self.assertIn("Try “Remind me", self.log[-1])
+            self.send("Remind me to stretch at 5 PM")
+            self.done()
+            self.send(text)
+            self.assertEqual(self.log[-1], "TurnLatch   Reminder cancelled.")
+            self.send("/list")
+            self.assertIn("No reminders", self.log[-1])
+
     @patch.dict(os.environ, {"CLOUD_API_KEY": "test", "ALLOW_CLOUD": "1"})
     def test_successful_fallback(self):
         def provider(target, *args):

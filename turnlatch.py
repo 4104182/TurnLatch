@@ -108,7 +108,7 @@ class Assistant:
                 due = next_time(*(new or edit).groups()[-3:])
                 return self._start(self._schedule, self.focus, due)
             if re.match(
-                r"(remind me|make (that|it)|change (that|it)|cancel)", clean, re.I
+                r"(remind me|make (that|it)|change (that|it)|cancel\b)", clean, re.I
             ):
                 if clean.lower() in ("cancel", "cancel it") and self.focus:
                     with self.db:
