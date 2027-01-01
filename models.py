@@ -54,7 +54,7 @@ def generate(target, messages, cancel):
         headers["Authorization"] = "Bearer " + os.environ["CLOUD_API_KEY"]
     payload = dict(model=model, messages=messages, stream=True, max_tokens=350)
     request = Request(
-        base.rstrip("/") + "/chat/completions", json.dumps(payload).encode(), headers
+        base.rstrip("/") + "/chat/completions", json.dumps(payload, allow_nan=False).encode(), headers
     )
     with urlopen(request, timeout=15) as response:
         for raw in response:
