@@ -6,6 +6,10 @@ import re
 from urllib.request import Request, urlopen
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 def route(text, history):
     if os.getenv("TURNLATCH_MODE") == "demo":
         return "demo"
@@ -61,7 +65,7 @@ def generate(target, messages, cancel):
             data = raw[5:].strip()
             if data == b"[DONE]":
                 return
-            choices = json.loads(data)["choices"]
+            choices = json.loads(data, parse_constant=_reject_json_constant)["choices"]
             if choices:
                 yield choices[0]["delta"].get("content") or ""
     raise ConnectionError("Incomplete stream")
