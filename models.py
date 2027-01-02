@@ -3,11 +3,23 @@
 import json
 import os
 import re
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+
+MAX_SSE_LINE_BYTES = 1_048_576
 
 
 def _reject_json_constant(value: str) -> None:
     raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+def _validate_base_url(base: str, *, cloud: bool) -> None:
+    parsed = urlsplit(base)
+    if cloud:
+        if parsed.scheme.lower() != "https" or not parsed.netloc:
+            raise ValueError("Cloud requires HTTPS")
+    elif parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        raise ValueError("Local URL must use http or https with a host")
 
 
 def route(text, history):
@@ -47,19 +59,23 @@ def generate(target, messages, cancel):
         if cloud
         else os.getenv("LOCAL_MODEL", "qwen2.5:1.5b")
     )
+    _validate_base_url(base, cloud=cloud)
     headers = {"Content-Type": "application/json"}
     if cloud:
-        if not base.startswith("https://"):
-            raise ValueError("Cloud requires HTTPS")
         headers["Authorization"] = "Bearer " + os.environ["CLOUD_API_KEY"]
     payload = dict(model=model, messages=messages, stream=True, max_tokens=350)
     request = Request(
         base.rstrip("/") + "/chat/completions", json.dumps(payload, allow_nan=False).encode(), headers
     )
     with urlopen(request, timeout=15) as response:
-        for raw in response:
+        while True:
             if cancel.is_set():
                 return
+            raw = response.readline(MAX_SSE_LINE_BYTES + 1)
+            if not raw:
+                break
+            if len(raw) > MAX_SSE_LINE_BYTES:
+                raise ValueError(f"SSE line exceeds {MAX_SSE_LINE_BYTES} bytes")
             if not raw.startswith(b"data:"):
                 continue
             data = raw[5:].strip()
