@@ -46,6 +46,10 @@ class Assistant:
         self.cancel = threading.Event()
         self.history, self.focus, self.busy = [], None, False
 
+    @staticmethod
+    def _printable(text):
+        return "".join(c for c in text if c.isprintable())
+
     def _finish(self, answer):
         answer = "".join(c for c in answer if c.isprintable() or c in "\n\t")
         self.busy = False
@@ -170,7 +174,7 @@ class Assistant:
         with self.lock:
             if rev != self.rev:
                 return
-            self.emit(f"QUEUE   {title}  /  {due:%I:%M %p} IST  /  pending")
+            self.emit(f"QUEUE   {self._printable(title)}  /  {due:%I:%M %p} IST  /  pending")
         if cancel.wait(self.delay):
             return
         with self.lock:
@@ -199,7 +203,7 @@ class Assistant:
                     "DELETE FROM reminders WHERE k=?", [(k,) for k, _ in rows]
                 )
             for _, title in rows:
-                self.emit("ALERT   " + title)
+                self.emit("ALERT   " + self._printable(title))
 
     def _respond(self, rev, cancel, target, messages):
         for provider in ([target, "local"] if target == "cloud" else [target]):
